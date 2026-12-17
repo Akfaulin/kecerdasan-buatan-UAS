@@ -1,0 +1,11 @@
+.git/
+.venv/
+dataset/
+uji_demo/
+__pycache__/
+*.pyc
+*.docx
+*.pdf
+model/model_padi.keras
+model/model_padi_fp16.tflite
+model/UAS_Klasifikasi_Penyakit_Daun_Padi_CNN.ipynb
