@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Klasifikasi Penyakit Daun Padi | CNN EfficientNetV2B0</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231F5C38'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='Georgia,serif' font-size='18' font-weight='700' fill='%23F7F5EE'%3EP%3C/text%3E%3C/svg%3E">
+  <meta name="description" content="Aplikasi web berbasis Flask untuk klasifikasi 4 kelas penyakit daun padi menggunakan model CNN EfficientNetV2B0.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bitter:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand-block">
+        <a href="#uji-citra" class="brand-wordmark" data-nav-target="panel-uji">Klasifikasi Daun Padi</a>
+        <p class="brand-meta">Aplikasi Web Flask &middot; CNN EfficientNetV2B0</p>
+      </div>
+
+      <nav class="main-nav" aria-label="Navigasi utama">
+        <div class="nav-tablist" role="tablist" aria-label="Halaman aplikasi">
+          <button
+            type="button"
+            role="tab"
+            id="tab-uji"
+            class="nav-tab"
+            aria-selected="true"
+            aria-controls="panel-uji"
+            tabindex="0"
+          >Uji Citra</button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-evaluasi"
+            class="nav-tab"
+            aria-selected="false"
+            aria-controls="panel-evaluasi"
+            tabindex="-1"
+          >Evaluasi Model</button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-panduan"
+            class="nav-tab"
+            aria-selected="false"
+            aria-controls="panel-panduan"
+            tabindex="-1"
+          >Panduan Kelas</button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="container main-content" tabindex="-1">
+    <section id="panel-uji" class="view-panel" role="tabpanel" aria-labelledby="tab-uji">
+      <div class="page-intro">
+        <h1>Identifikasi Penyakit Daun Padi dari Foto</h1>
+        <p class="intro-lead">
+          Unggah foto helai daun padi dari perangkat untuk mendeteksi
+          Hawar Daun Bakteri, Bercak Cokelat, Virus Tungro, atau Daun Sehat secara lokal di perangkat ini.
+        </p>
+      </div>
+
+      <div class="diagnostic-grid">
+        <section class="workspace-panel input-panel" aria-labelledby="heading-input">
+          <div class="panel-head">
+            <h2 id="heading-input">1. Unggah Foto Daun</h2>
+          </div>
+
+          <form id="upload-form" novalidate>
+            <div id="dropzone" class="dropzone">
+              <input
+                type="file"
+                id="image-input"
+                name="image"
+                class="visually-hidden-input"
+                accept="image/jpeg,image/png,image/webp"
+              >
+              <div id="dropzone-empty" class="dropzone-empty">
+                <svg class="upload-icon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="17 8 12 3 7 8"></polyline>
+                  <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+                <label for="image-input" class="dropzone-trigger">Pilih foto daun padi dari perangkat</label>
+                <p class="dropzone-hint">atau seret file ke kotak ini. Format JPG, PNG, atau WEBP maksimal {{ max_upload_mb }} MB.</p>
+              </div>
+
+              <div id="preview-wrap" class="preview-wrap" hidden>
+                <div class="preview-frame">
+                  <img id="preview-img" src="" alt="Pratinjau foto daun padi yang dipilih" width="640" height="480">
+                </div>
+                <div class="preview-bar">
+                  <div class="preview-meta">
+                    <span id="preview-filename" class="preview-name"></span>
+                  </div>
+                  <div class="preview-actions">
+                    <label for="image-input" class="btn btn-secondary btn-sm">Ganti Foto</label>
+                    <button type="button" id="btn-clear-image" class="btn btn-ghost btn-sm">Hapus</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <p id="upload-inline-error" class="inline-error" role="alert" hidden></p>
+
+            <div class="submit-row">
+              <button type="submit" id="btn-classify" class="btn btn-primary btn-full" disabled>
+                Klasifikasikan Daun
+              </button>
+            </div>
+          </form>
+
+          {% if samples %}
+          <div class="sample-strip">
+            <p class="sample-label">Atau coba dengan foto contoh:</p>
+            <div class="sample-buttons">
+              {% for sample in samples %}
+              <button
+                type="button"
+                class="sample-btn"
+                data-sample-slug="{{ sample.slug }}"
+                data-sample-src="{{ url_for('static', filename='samples/' + sample.filename) }}"
+                data-sample-name="{{ sample.label_id }} ({{ sample.class_name }})"
+              >{{ sample.label_id }}</button>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+        </section>
+
+        <section class="workspace-panel result-panel" aria-labelledby="heading-result">
+          <div class="panel-head">
+            <h2 id="heading-result">2. Hasil Klasifikasi</h2>
+            <span id="result-timing" class="timing-label" hidden></span>
+          </div>
+
+          <div id="status-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+          <div id="state-empty" class="result-state state-empty">
+            <p class="empty-title">Belum ada foto yang diuji.</p>
+            <p class="empty-desc">
+              Pilih foto daun padi dari perangkat atau klik salah satu foto contoh RiceLeafBD
+              di sebelah kiri untuk melihat hasil prediksi keempat kelas.
+            </p>
+            <div class="capture-tips">
+              <h3>Agar hasil prediksi lebih akurat:</h3>
+              <ul>
+                <li>Pastikan foto berfokus pada satu atau beberapa helai daun dengan gejala yang terlihat jelas.</li>
+                <li>Gunakan foto dengan pencahayaan terang dan hindari bayangan tajam atau gambar buram.</li>
+                <li>Model akan memberi peringatan jika keyakinan berada di bawah ambang {{ threshold|int }}%.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div id="state-loading" class="result-state state-loading" aria-busy="true" hidden>
+            <div class="loading-bar" aria-hidden="true"></div>
+            <p class="loading-title">Memproses citra daun padi...</p>
+            <p class="loading-desc">
+              Menyesuaikan orientasi EXIF, mengubah ukuran ke 224x224 RGB, lalu menjalankan inferensi model EfficientNetV2B0.
+            </p>
+          </div>
+
+          <div id="state-error" class="result-state state-error" role="alert" hidden>
+            <div class="alert-box alert-error">
+              <p class="alert-heading">Klasifikasi gagal dijalankan</p>
+              <p id="error-message-text"></p>
+              <button type="button" id="btn-retry-error" class="btn btn-secondary btn-sm">Ulangi atau Pilih Foto Lain</button>
+            </div>
+          </div>
+
+          <div id="state-result" class="result-state state-result" hidden>
+            <div id="result-banner" class="result-banner">
+              <div class="result-headline-group">
+                <span id="result-status-tag" class="status-tag"></span>
+                <h3 id="result-label-id" class="result-class-id"></h3>
+                <p id="result-class-en" class="result-class-en"></p>
+              </div>
+              <div class="result-confidence-box">
+                <span class="confidence-caption">Tingkat keyakinan</span>
+                <strong id="result-confidence-value" class="confidence-number"></strong>
+              </div>
+            </div>
+
+            <div id="low-confidence-warning" class="alert-box alert-warning" role="status" hidden>
+              <p class="alert-heading">Keyakinan di bawah ambang {{ threshold|int }}%</p>
+              <p>
+                Foto kemungkinan buram, pencahayaan kurang, atau objek bukan helai daun padi.
+                Ambil ulang foto dari jarak lebih dekat dan pastikan bercak daun tampak jelas.
+              </p>
+            </div>
+
+            <div class="prob-section">
+              <div class="prob-header">
+                <h4>Distribusi Probabilitas 4 Kelas</h4>
+                <span class="threshold-legend">Garis batas ambang: {{ threshold|int }}%</span>
+              </div>
+              <div class="prob-list-wrap" style="--threshold: {{ threshold }}%;">
+                <ol id="prob-list" class="prob-list"></ol>
+              </div>
+            </div>
+
+            <div class="guidance-section">
+              <h4>Ringkasan Kondisi &amp; Langkah Awal</h4>
+              <p class="pathogen-line"><strong>Penyebab:</strong> <span id="guidance-pathogen"></span></p>
+              <p id="guidance-summary" class="guidance-summary"></p>
+
+              <div class="guidance-columns">
+                <div>
+                  <h5>Ciri visual khas</h5>
+                  <ul id="guidance-symptoms" class="detail-list"></ul>
+                </div>
+                <div>
+                  <h5>Langkah penanganan awal</h5>
+                  <ul id="guidance-actions" class="detail-list"></ul>
+                </div>
+              </div>
+
+              <p id="guidance-disclaimer" class="disclaimer-note"></p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section class="history-section" aria-labelledby="heading-history">
+        <div class="section-head-inline">
+          <div>
+            <h2 id="heading-history">Riwayat Pemeriksaan Sesi</h2>
+            <p class="section-sub">Tersimpan sementara di browser ini untuk memudahkan perbandingan hasil saat demo.</p>
+          </div>
+          <button type="button" id="btn-clear-history" class="btn btn-ghost btn-sm" hidden>Hapus Riwayat</button>
+        </div>
+
+        <p id="history-empty" class="history-empty">
+          Belum ada riwayat pemeriksaan pada sesi ini. Setiap foto yang selesai diklasifikasikan akan tercatat otomatis di sini.
+        </p>
+        <ul id="history-list" class="history-list" hidden></ul>
+      </section>
+    </section>
+
+    <section id="panel-evaluasi" class="view-panel" role="tabpanel" aria-labelledby="tab-evaluasi" hidden>
+      <div class="page-intro">
+        <h2>Evaluasi Model CNN (Data Uji Riil)</h2>
+        <p class="intro-lead">
+          Seluruh angka dan grafik di halaman ini dibaca langsung dari berkas <code>training_report.json</code>
+          dan keluaran pelatihan model <code>{{ report.get('model_name', 'EfficientNetV2B0') }}</code>.
+        </p>
+      </div>
+
+      {% if report %}
+      <div class="eval-summary-band">
+        <div class="eval-meta-grid">
+          <div>
+            <span class="meta-label">Arsitektur Model</span>
+            <p class="meta-value">{{ report.model_name }}</p>
+          </div>
+          <div>
+            <span class="meta-label">Sumber Dataset</span>
+            <p class="meta-value">{{ report.dataset }}</p>
+          </div>
+          <div>
+            <span class="meta-label">Total Citra Bersih</span>
+            <p class="meta-value mono-num">
+              {{ report.total_clean_images }} citra
+              (Train {{ report.split_counts.train_orig }}, Val {{ report.split_counts.val }}, Test {{ report.split_counts.test }})
+            </p>
+          </div>
+          <div>
+            <span class="meta-label">Status Pelatihan</span>
+            <p class="meta-value">{{ report.fit_status }} (Best epoch {{ report.best_epoch }} dari {{ report.epochs_ran }}, {{ report.train_seconds }} detik)</p>
+          </div>
+        </div>
+
+        <dl class="metrics-strip">
+          <div class="metric-item metric-featured">
+            <dt>Test Accuracy</dt>
+            <dd class="mono-num">{{ "%.2f"|format(report.test_accuracy * 100) }}%</dd>
+          </div>
+          <div class="metric-item">
+            <dt>Macro Precision</dt>
+            <dd class="mono-num">{{ "%.2f"|format(report.macro_precision * 100) }}%</dd>
+          </div>
+          <div class="metric-item">
+            <dt>Macro Recall</dt>
+            <dd class="mono-num">{{ "%.2f"|format(report.macro_recall * 100) }}%</dd>
+          </div>
+          <div class="metric-item">
+            <dt>Macro F1-Score</dt>
+            <dd class="mono-num">{{ "%.2f"|format(report.macro_f1 * 100) }}%</dd>
+          </div>
+          <div class="metric-item">
+            <dt>Macro ROC-AUC</dt>
+            <dd class="mono-num">{{ "%.4f"|format(report.macro_roc_auc) }}</dd>
+          </div>
+          <div class="metric-item">
+            <dt>Test Loss</dt>
+            <dd class="mono-num">{{ "%.4f"|format(report.test_loss) }}</dd>
+          </div>
+        </dl>
+      </div>
+
+      {% if report.confusion_matrix %}
+      <section class="cm-section" aria-labelledby="heading-cm">
+        <h3 id="heading-cm">Matriks Konfusi Data Testing ({{ report.split_counts.test }} Citra)</h3>
+        <p class="section-sub">Baris menyatakan label asli, sedangkan kolom menyatakan prediksi model. Diagonal utama menunjukkan prediksi benar.</p>
+        <div class="table-scroll">
+          <table class="cm-table">
+            <caption class="visually-hidden">Matriks konfusi 4 kelas daun padi pada 214 citra data uji</caption>
+            <thead>
+              <tr>
+                <th scope="col">Label Aktual \ Prediksi</th>
+                {% for cls in report.classes %}
+                <th scope="col">{{ cls }}</th>
+                {% endfor %}
+              </tr>
+            </thead>
+            <tbody>
+              {% for row_idx in range(report.classes|length) %}
+              <tr>
+                <th scope="row">{{ report.classes[row_idx] }}</th>
+                {% for col_idx in range(report.classes|length) %}
+                {% set cell_val = report.confusion_matrix[row_idx][col_idx] %}
+                <td class="mono-num {% if row_idx == col_idx %}cm-diag{% elif cell_val > 0 %}cm-miss{% endif %}">
+                  {{ cell_val }}
+                </td>
+                {% endfor %}
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      {% endif %}
+      {% endif %}
+
+      {% if charts %}
+      <section class="charts-section" aria-labelledby="heading-charts">
+        <h3 id="heading-charts">Grafik Dokumentasi Pelatihan &amp; Pengujian</h3>
+        <p class="section-sub">Klik salah satu grafik untuk memperbesar tampilannya saat presentasi.</p>
+        <div class="charts-grid">
+          {% for chart in charts %}
+          <figure class="chart-figure chart-{{ chart.layout }}">
+            <button
+              type="button"
+              class="chart-zoom-btn"
+              data-lightbox-src="{{ url_for('static', filename='eval/' + chart.file) }}"
+              data-lightbox-title="{{ chart.title }}"
+              data-lightbox-caption="{{ chart.caption }}"
+              aria-label="Perbesar grafik {{ chart.title }}"
+            >
+              <img
+                src="{{ url_for('static', filename='eval/' + chart.file) }}"
+                alt="{{ chart.title }}"
+                width="{{ chart.width }}"
+                height="{{ chart.height }}"
+                loading="lazy"
+              >
+            </button>
+            <figcaption>
+              <strong>{{ chart.title }}</strong>
+              <span>{{ chart.caption }}</span>
+            </figcaption>
+          </figure>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+    </section>
+
+    <section id="panel-panduan" class="view-panel" role="tabpanel" aria-labelledby="tab-panduan" hidden>
+      <div class="page-intro">
+        <h2>Panduan 4 Kelas Target Daun Padi</h2>
+        <p class="intro-lead">
+          Ringkasan ciri visual, penyebab utama, dan langkah penanganan awal untuk keempat kelas
+          yang dikenali oleh model klasifikasi.
+        </p>
+      </div>
+
+      <div class="disease-catalog-grid">
+        {% for item in diseases %}
+        <article class="disease-entry">
+          <div class="disease-entry-head">
+            <div>
+              <span class="status-tag {% if item.severity == 'healthy' %}tag-healthy{% else %}tag-disease{% endif %}">
+                {{ item.short_tag }}
+              </span>
+              <h3>{{ item.label_id }}</h3>
+              <p class="disease-en">{{ item.class_name }}</p>
+            </div>
+            <img
+              src="{{ url_for('static', filename='samples/' + item.sample_file) }}"
+              alt="Foto contoh {{ item.label_id }} dari dataset RiceLeafBD"
+              width="{{ item.sample_dimensions[0] }}"
+              height="{{ item.sample_dimensions[1] }}"
+              class="disease-thumb"
+              loading="lazy"
+            >
+          </div>
+
+          <p class="disease-pathogen"><strong>Penyebab:</strong> {{ item.pathogen }}</p>
+          <p class="disease-summary">{{ item.summary }}</p>
+
+          <h4>Ciri visual pada daun</h4>
+          <ul class="detail-list">
+            {% for sym in item.symptoms %}
+            <li>{{ sym }}</li>
+            {% endfor %}
+          </ul>
+
+          <h4>Langkah awal di lapangan</h4>
+          <ul class="detail-list">
+            {% for act in item.actions %}
+            <li>{{ act }}</li>
+            {% endfor %}
+          </ul>
+
+          <div class="disease-entry-foot">
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm btn-try-from-guide"
+              data-sample-slug="{{ item.class_name.lower().replace(' ', '_') }}"
+              data-sample-src="{{ url_for('static', filename='samples/' + item.sample_file) }}"
+              data-sample-name="{{ item.label_id }} ({{ item.class_name }})"
+            >Uji Contoh {{ item.label_id }}</button>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>Proyek UAS Kecerdasan Buatan 2026: Klasifikasi Penyakit Daun Padi Menggunakan CNN pada Aplikasi Web Berbasis Flask.</p>
+      <p>Dataset: RiceLeafBD (Mendeley Data DOI 10.17632/kx9rx8p2mz.1). Inferensi lokal TFLite (EfficientNetV2B0).</p>
+    </div>
+  </footer>
+
+  <dialog id="chart-lightbox" class="lightbox-dialog" aria-labelledby="lightbox-title">
+    <div class="lightbox-content">
+      <div class="lightbox-head">
+        <div>
+          <h3 id="lightbox-title"></h3>
+          <p id="lightbox-caption" class="lightbox-caption"></p>
+        </div>
+        <button type="button" id="lightbox-close" class="btn btn-secondary btn-sm" aria-label="Tutup tampilan perbesaran">Tutup</button>
+      </div>
+      <div class="lightbox-body">
+        <img id="lightbox-img" src="" alt="" width="1200" height="800">
+      </div>
+    </div>
+  </dialog>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</body>
+</html>
