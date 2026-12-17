@@ -31,7 +31,17 @@ Seluruh metrik berikut berasal dari berkas `model/training_report.json` hasil pe
 - **Peringatan Ambang Keyakinan (65%)**: memberi peringatan bila probabilitas prediksi berada di bawah 65% agar pengguna mengambil foto lebih jelas.
 - **Distribusi Probabilitas & Panduan Awal**: menampilkan probabilitas ke-4 kelas beserta ringkasan ciri visual dan langkah penanganan awal.
 - **Riwayat Pemeriksaan Sesi**: mencatat hasil klasifikasi sementara di browser (`localStorage`) agar mudah dibandingkan saat demo.
-- **Tab Evaluasi Model & Panduan Kelas**: menyajikan tabel matriks konfusi 4x4 dan grafik evaluasi asli hasil pelatihan.
+- **Tab Evaluasi Model & Panduan Kelas**: menyajikan tabel matriks konfusi 4x4 dan 11 grafik evaluasi/EDA asli hasil pelatihan.
+
+## Inovasi, Keterbatasan, & Rencana Pengembangan
+
+- **Permasalahan yang Diselesaikan**: identifikasi penyakit daun padi di lapangan sering tertukar karena kemiripan gejala visual (khususnya antara Hawar Daun Bakteri dan Virus Tungro yang sama-sama menguningkan helai daun, padahal penyebab dan penanganannya berbeda).
+- **Inovasi & Pembeda**:
+  1. Audit pembersihan dataset (1.560 mentah menjadi 1.422 citra bersih, nol duplikat MD5, perbaikan 225 orientasi EXIF Tungro) dan peningkatan resolusi input ke `224x224` sehingga akurasi uji meningkat dari 91,5% pada paper referensi menjadi 93,93%.
+  2. Inferensi lokal ringan menggunakan `model_padi.tflite` melalui LiteRT (`ai-edge-litert`) dengan akurasi identik versi Keras (selisih `0,000000`) tanpa membutuhkan GPU atau layanan cloud berbayar.
+  3. Mekanisme ambang keyakinan (`65%`) untuk memperingatkan pengguna jika gambar buram atau bukan daun padi, dipadukan dengan panduan gejala awal dan transparansi metrik evaluasi riil.
+- **Keterbatasan**: baru mengenali 4 kelas daun padi, masih terdapat 10 kesalahan tumpang tindih antara *Tungro Virus* dan *Bacterial Leaf Blight* dari 214 data uji, serta baru berupa klasifikasi 1 label per gambar.
+- **Rencana Pengembangan**: menambah kelas penyakit padi lain (seperti *Leaf Blast* dan *Sheath Blight*) dengan data lapangan lokal Indonesia, menambahkan visualisasi Grad-CAM untuk menyoroti area bercak daun, serta perluasan ke aplikasi seluler offline.
 
 ## Struktur Direktori
 
@@ -76,6 +86,14 @@ python -m venv .venv
 ```text
 http://127.0.0.1:5000
 ```
+
+## Deploy Online (Render / Docker)
+
+Repository ini sudah dilengkapi `render.yaml`, `Procfile`, `.python-version`, dan `Dockerfile` (siap jalan dengan `gunicorn` dan `ai-edge-litert` di Linux):
+
+1. Buka https://dashboard.render.com lalu pilih **New > Blueprint** (atau **New > Web Service**).
+2. Hubungkan repository GitHub `Akfaulin/kecerdasan-buatan-UAS`.
+3. Render akan otomatis membaca konfigurasi dari `render.yaml` (`plan: free`, Python `3.12.10`, health check `/api/health`) dan membangun layanan web publik.
 
 ## Endpoint API
 
