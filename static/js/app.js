@@ -37,9 +37,11 @@
   const resultStatusTag = document.getElementById("result-status-tag");
   const resultLabelId = document.getElementById("result-label-id");
   const resultClassEn = document.getElementById("result-class-en");
+  const resultConfidenceCaption = document.getElementById("result-confidence-caption");
   const resultConfidenceValue = document.getElementById("result-confidence-value");
   const lowConfidenceWarning = document.getElementById("low-confidence-warning");
   const probList = document.getElementById("prob-list");
+  const guidanceSection = document.getElementById("guidance-section");
   const guidancePathogen = document.getElementById("guidance-pathogen");
   const guidanceSummary = document.getElementById("guidance-summary");
   const guidanceSymptoms = document.getElementById("guidance-symptoms");
@@ -224,28 +226,38 @@
   }
 
   function renderResult(data, previewSrcForHistory, saveToHistory = true) {
-    const isHealthy = data.severity === "healthy";
+    const isRejected = !data.is_confident || data.severity === "rejected";
+    const isHealthy = !isRejected && data.severity === "healthy";
     resultBanner.classList.toggle("is-healthy", isHealthy);
-    resultBanner.classList.toggle("is-disease", !isHealthy);
+    resultBanner.classList.toggle("is-disease", !isRejected && !isHealthy);
+    resultBanner.classList.toggle("is-rejected", isRejected);
 
-    resultStatusTag.textContent = data.short_tag || (isHealthy ? "Kondisi Normal" : "Terdeteksi Penyakit");
-    resultStatusTag.className = `status-tag ${isHealthy ? "tag-healthy" : "tag-disease"}`;
-
-    resultLabelId.textContent = data.label_id || data.predicted_class;
-    resultClassEn.textContent = `Kelas model: ${data.predicted_class}`;
+    if (isRejected) {
+      resultStatusTag.textContent = data.short_tag || "Tidak Terdeteksi";
+      resultStatusTag.className = "status-tag tag-rejected";
+      resultLabelId.textContent = data.label_id || "Tidak terdeteksi sebagai daun padi";
+      resultClassEn.textContent = `Di bawah ambang batas ${data.threshold || 60}% (foto kemungkinan bukan daun padi)`;
+      resultConfidenceCaption.textContent = "Skor tertinggi";
+    } else {
+      resultStatusTag.textContent = data.short_tag || (isHealthy ? "Kondisi Normal" : "Terdeteksi Penyakit");
+      resultStatusTag.className = `status-tag ${isHealthy ? "tag-healthy" : "tag-disease"}`;
+      resultLabelId.textContent = data.label_id || data.predicted_class;
+      resultClassEn.textContent = `Kelas model: ${data.predicted_class}`;
+      resultConfidenceCaption.textContent = "Tingkat keyakinan";
+    }
     resultConfidenceValue.textContent = formatPercent(data.confidence);
 
     const dims = data.image_info ? `${data.image_info.width}x${data.image_info.height} px` : "";
     resultTiming.textContent = `${data.inference_ms} ms${dims ? ` · ${dims}` : ""}`;
     resultTiming.hidden = false;
 
-    lowConfidenceWarning.hidden = Boolean(data.is_confident);
+    lowConfidenceWarning.hidden = !isRejected;
 
     probList.textContent = "";
     (data.probabilities || []).forEach((item) => {
       const li = document.createElement("li");
       li.className = "prob-row";
-      if (item.is_top) {
+      if (!isRejected && item.is_top) {
         li.classList.add("is-top");
         if (item.severity !== "healthy") li.classList.add("is-disease");
       }
@@ -274,28 +286,37 @@
       probList.appendChild(li);
     });
 
-    const g = data.guidance || {};
-    guidancePathogen.textContent = g.pathogen || "-";
-    guidanceSummary.textContent = g.summary || "";
+    if (isRejected || !data.guidance) {
+      guidanceSection.hidden = true;
+    } else {
+      const g = data.guidance;
+      guidancePathogen.textContent = g.pathogen || "-";
+      guidanceSummary.textContent = g.summary || "";
 
-    guidanceSymptoms.textContent = "";
-    (g.symptoms || []).forEach((text) => {
-      const li = document.createElement("li");
-      li.textContent = text;
-      guidanceSymptoms.appendChild(li);
-    });
+      guidanceSymptoms.textContent = "";
+      (g.symptoms || []).forEach((text) => {
+        const li = document.createElement("li");
+        li.textContent = text;
+        guidanceSymptoms.appendChild(li);
+      });
 
-    guidanceActions.textContent = "";
-    (g.actions || []).forEach((text) => {
-      const li = document.createElement("li");
-      li.textContent = text;
-      guidanceActions.appendChild(li);
-    });
+      guidanceActions.textContent = "";
+      (g.actions || []).forEach((text) => {
+        const li = document.createElement("li");
+        li.textContent = text;
+        guidanceActions.appendChild(li);
+      });
 
-    guidanceDisclaimer.textContent = g.disclaimer || "";
+      guidanceDisclaimer.textContent = g.disclaimer || "";
+      guidanceSection.hidden = false;
+    }
 
     showResultState("result");
-    announce(`Hasil klasifikasi: ${data.label_id}, keyakinan ${formatPercent(data.confidence)}.`);
+    if (isRejected) {
+      announce(`Tidak terdeteksi sebagai daun padi. Skor tertinggi ${formatPercent(data.confidence)}.`);
+    } else {
+      announce(`Hasil klasifikasi: ${data.label_id}, keyakinan ${formatPercent(data.confidence)}.`);
+    }
 
     if (saveToHistory) {
       recordHistory(data, previewSrcForHistory);

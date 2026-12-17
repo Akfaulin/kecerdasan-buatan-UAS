@@ -684,6 +684,11 @@ code {
   border-color: var(--accent-terracotta);
 }
 
+.result-banner.is-rejected {
+  background: var(--warn-bg);
+  border-color: var(--warn-border);
+}
+
 .status-tag {
   display: inline-block;
   font-size: 0.78rem;
@@ -701,6 +706,11 @@ code {
 
 .tag-disease {
   color: var(--accent-terracotta);
+  background: #FFFFFF;
+}
+
+.tag-rejected {
+  color: var(--warn-ink);
   background: #FFFFFF;
 }
 

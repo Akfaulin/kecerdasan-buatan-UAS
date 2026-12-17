@@ -21,7 +21,7 @@ except ImportError:
 from disease_info import CLASS_ORDER, DISEASE_CATALOG, FIELD_DISCLAIMER
 
 IMG_SIZE = (224, 224)
-CONFIDENCE_THRESHOLD = 65.0
+CONFIDENCE_THRESHOLD = 60.0
 
 
 class RiceLeafClassifier:
@@ -132,22 +132,35 @@ class RiceLeafClassifier:
         )
 
         top_meta = DISEASE_CATALOG.get(best_class, {})
-        return {
-            "predicted_class": best_class,
-            "label_id": top_meta.get("label_id", best_class),
-            "short_tag": top_meta.get("short_tag", ""),
-            "severity": top_meta.get("severity", "disease"),
-            "confidence": confidence,
-            "threshold": CONFIDENCE_THRESHOLD,
-            "is_confident": is_confident,
-            "inference_ms": inference_ms,
-            "image_info": image_info,
-            "probabilities": probabilities_sorted,
-            "guidance": {
+        if is_confident:
+            label_id = top_meta.get("label_id", best_class)
+            short_tag = top_meta.get("short_tag", "")
+            severity = top_meta.get("severity", "disease")
+            guidance = {
                 "pathogen": top_meta.get("pathogen", ""),
                 "summary": top_meta.get("summary", ""),
                 "symptoms": top_meta.get("symptoms", []),
                 "actions": top_meta.get("actions", []),
                 "disclaimer": FIELD_DISCLAIMER,
-            },
+            }
+        else:
+            label_id = "Tidak terdeteksi sebagai daun padi"
+            short_tag = "Tidak Terdeteksi"
+            severity = "rejected"
+            guidance = None
+
+        return {
+            "predicted_class": best_class if is_confident else "Not Rice Leaf",
+            "top_raw_class": best_class,
+            "label_id": label_id,
+            "short_tag": short_tag,
+            "severity": severity,
+            "confidence": confidence,
+            "threshold": CONFIDENCE_THRESHOLD,
+            "is_confident": is_confident,
+            "is_rice_leaf": is_confident,
+            "inference_ms": inference_ms,
+            "image_info": image_info,
+            "probabilities": probabilities_sorted,
+            "guidance": guidance,
         }

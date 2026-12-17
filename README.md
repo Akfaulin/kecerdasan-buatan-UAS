@@ -28,7 +28,7 @@ Seluruh metrik berikut berasal dari berkas `model/training_report.json` hasil pe
 
 - **Unggah Foto (Drag & Drop atau File Picker)**: mendukung format JPG, PNG, dan WEBP hingga 10 MB, lengkap dengan perbaikan orientasi EXIF otomatis.
 - **Inferensi Lokal Cepat**: memproses citra identik dengan notebook pelatihan (RGB, resize 224x224 `INTER_AREA`, rentang piksel `[0, 255]` karena normalisasi tertanam pada `EfficientNetV2B0`) dengan waktu inferensi puluhan milidetik di CPU.
-- **Peringatan Ambang Keyakinan (65%)**: memberi peringatan bila probabilitas prediksi berada di bawah 65% agar pengguna mengambil foto lebih jelas.
+- **Peringatan Ambang Keyakinan (60%)**: menolak gambar sebagai bukan daun padi bila probabilitas tertinggi berada di bawah 60% agar pengguna mengambil foto lebih jelas.
 - **Distribusi Probabilitas & Panduan Awal**: menampilkan probabilitas ke-4 kelas beserta ringkasan ciri visual dan langkah penanganan awal.
 - **Riwayat Pemeriksaan Sesi**: mencatat hasil klasifikasi sementara di browser (`localStorage`) agar mudah dibandingkan saat demo.
 - **Tab Evaluasi Model & Panduan Kelas**: menyajikan tabel matriks konfusi 4x4 dan 11 grafik evaluasi/EDA asli hasil pelatihan.
@@ -39,7 +39,7 @@ Seluruh metrik berikut berasal dari berkas `model/training_report.json` hasil pe
 - **Inovasi & Pembeda**:
   1. Audit pembersihan dataset (1.560 mentah menjadi 1.422 citra bersih, nol duplikat MD5, perbaikan 225 orientasi EXIF Tungro) dan peningkatan resolusi input ke `224x224` sehingga akurasi uji meningkat dari 91,5% pada paper referensi menjadi 93,93%.
   2. Inferensi lokal ringan menggunakan `model_padi.tflite` melalui LiteRT (`ai-edge-litert`) dengan akurasi identik versi Keras (selisih `0,000000`) tanpa membutuhkan GPU atau layanan cloud berbayar.
-  3. Mekanisme ambang keyakinan (`65%`) untuk memperingatkan pengguna jika gambar buram atau bukan daun padi, dipadukan dengan panduan gejala awal dan transparansi metrik evaluasi riil.
+  3. Mekanisme ambang keyakinan (`60%`) untuk menolak gambar buram atau bukan daun padi, dipadukan dengan panduan gejala awal dan transparansi metrik evaluasi riil.
 - **Keterbatasan**: baru mengenali 4 kelas daun padi, masih terdapat 10 kesalahan tumpang tindih antara *Tungro Virus* dan *Bacterial Leaf Blight* dari 214 data uji, serta baru berupa klasifikasi 1 label per gambar.
 - **Rencana Pengembangan**: menambah kelas penyakit padi lain (seperti *Leaf Blast* dan *Sheath Blight*) dengan data lapangan lokal Indonesia, menambahkan visualisasi Grad-CAM untuk menyoroti area bercak daun, serta perluasan ke aplikasi seluler offline.
 
