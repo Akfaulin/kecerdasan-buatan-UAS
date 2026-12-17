@@ -337,22 +337,25 @@
     const formData = new FormData();
     formData.append("image", blob, filename);
 
+    let payload;
     try {
       const response = await fetch("/api/predict", {
         method: "POST",
         body: formData,
       });
-      const payload = await response.json().catch(() => ({}));
+      payload = await response.json().catch(() => ({}));
       if (!response.ok) {
         showApiError(payload.error || "Server menolak permintaan. Periksa format foto lalu coba lagi.");
         return;
       }
-      renderResult(payload, previewSrc, true);
     } catch {
-      showApiError("Tidak dapat terhubung ke server Flask lokal. Pastikan server masih berjalan lalu coba lagi.");
+      showApiError("Tidak dapat terhubung ke server. Periksa koneksi internet lalu coba lagi.");
+      return;
     } finally {
       btnClassify.disabled = !selectedFile;
     }
+
+    renderResult(payload, previewSrc, true);
   }
 
   uploadForm.addEventListener("submit", async (event) => {
@@ -383,19 +386,22 @@
     showResultState("loading");
     announce(`Menguji foto contoh ${sampleName}...`);
 
+    let payload;
     try {
       const response = await fetch(`/api/predict-sample/${encodeURIComponent(slug)}`, {
         method: "POST",
       });
-      const payload = await response.json().catch(() => ({}));
+      payload = await response.json().catch(() => ({}));
       if (!response.ok) {
         showApiError(payload.error || "Gagal menjalankan prediksi pada foto contoh.");
         return;
       }
-      renderResult(payload, sampleSrc, true);
     } catch {
-      showApiError("Koneksi ke server Flask terputus. Pastikan server lokal sedang berjalan.");
+      showApiError("Koneksi ke server terputus. Periksa koneksi internet lalu coba lagi.");
+      return;
     }
+
+    renderResult(payload, sampleSrc, true);
   }
 
   document.querySelectorAll(".sample-btn, .btn-try-from-guide").forEach((button) => {

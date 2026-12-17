@@ -194,6 +194,16 @@ def create_app() -> Flask:
 
     @app.route("/")
     def index():
+        js_path = BASE_DIR / "static" / "js" / "app.js"
+        css_path = BASE_DIR / "static" / "css" / "style.css"
+        asset_v = str(
+            int(
+                max(
+                    js_path.stat().st_mtime if js_path.is_file() else 0,
+                    css_path.stat().st_mtime if css_path.is_file() else 0,
+                )
+            )
+        )
         return render_template(
             "index.html",
             report=report,
@@ -202,6 +212,7 @@ def create_app() -> Flask:
             diseases=disease_list,
             threshold=CONFIDENCE_THRESHOLD,
             max_upload_mb=MAX_UPLOAD_MB,
+            asset_v=asset_v,
         )
 
     @app.route("/api/health", methods=["GET"])

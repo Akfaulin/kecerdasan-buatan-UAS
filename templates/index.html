@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bitter:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v=asset_v) }}">
 </head>
 <body>
   <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
@@ -61,7 +61,7 @@
         <h1>Identifikasi Penyakit Daun Padi dari Foto</h1>
         <p class="intro-lead">
           Unggah foto helai daun padi dari perangkat untuk mendeteksi
-          Hawar Daun Bakteri, Bercak Cokelat, Virus Tungro, atau Daun Sehat secara lokal di perangkat ini.
+          Hawar Daun Bakteri, Bercak Cokelat, Virus Tungro, atau Daun Sehat.
         </p>
       </div>
 
@@ -456,6 +456,6 @@
     </div>
   </dialog>
 
-  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/app.js', v=asset_v) }}" defer></script>
 </body>
 </html>
