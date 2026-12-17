@@ -87,13 +87,36 @@ python -m venv .venv
 http://127.0.0.1:5000
 ```
 
-## Deploy Online (Render / Docker)
+## Deploy Online Gratis di PythonAnywhere (Tanpa Kartu Kredit)
 
-Repository ini sudah dilengkapi `render.yaml`, `Procfile`, `.python-version`, dan `Dockerfile` (siap jalan dengan `gunicorn` dan `ai-edge-litert` di Linux):
+Repository ini menyediakan `requirements-pythonanywhere.txt` yang ringan (tanpa OpenCV, memakai `Pillow BOX` yang setara `INTER_AREA`) agar aman di kuota gratis 512 MB PythonAnywhere:
 
-1. Buka https://dashboard.render.com lalu pilih **New > Blueprint** (atau **New > Web Service**).
-2. Hubungkan repository GitHub `Akfaulin/kecerdasan-buatan-UAS`.
-3. Render akan otomatis membaca konfigurasi dari `render.yaml` (`plan: free`, Python `3.12.10`, health check `/api/health`) dan membangun layanan web publik.
+1. Buat akun gratis (**Beginner**) di https://www.pythonanywhere.com dan buka **Consoles > Bash**:
+
+```bash
+git clone --depth 1 https://github.com/Akfaulin/kecerdasan-buatan-UAS.git
+cd kecerdasan-buatan-UAS
+python3.12 -m venv venv
+source venv/bin/activate
+pip install --no-cache-dir -r requirements-pythonanywhere.txt
+```
+
+2. Buka tab **Web > Add a new web app > Manual configuration > Python 3.12**.
+3. Pada bagian **Virtualenv**, isi: `/home/<username>/kecerdasan-buatan-UAS/venv`.
+4. Pada **WSGI configuration file**, ganti isinya menjadi:
+
+```python
+import sys
+path = '/home/<username>/kecerdasan-buatan-UAS'
+if path not in sys.path:
+    sys.path.insert(0, path)
+
+from app import app as application
+```
+
+5. Pada bagian **Static files**, tambahkan URL `/static/` mengarah ke `/home/<username>/kecerdasan-buatan-UAS/static`, lalu klik **Reload**.
+
+*(Alternatif lain: `Dockerfile` dan `render.yaml` juga tersedia jika ingin deploy ke Hugging Face Spaces atau Render.)*
 
 ## Endpoint API
 

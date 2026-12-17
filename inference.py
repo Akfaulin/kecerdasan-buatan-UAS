@@ -3,15 +3,20 @@
 from __future__ import annotations
 
 import io
+import os
 import threading
 import time
 from pathlib import Path
 from typing import Any
 
-import cv2
 import numpy as np
 from ai_edge_litert.interpreter import Interpreter
 from PIL import Image, ImageOps, UnidentifiedImageError
+
+try:
+    import cv2
+except ImportError:
+    cv2 = None
 
 from disease_info import CLASS_ORDER, DISEASE_CATALOG, FIELD_DISCLAIMER
 
@@ -32,7 +37,9 @@ class RiceLeafClassifier:
         self.labels = self._load_labels()
         self._lock = threading.Lock()
 
-        self._interpreter = Interpreter(model_path=str(self.model_path))
+        # Restrict XNNPACK worker threads so WSGI hosts (e.g. PythonAnywhere) do not hit thread limits.
+        num_threads = int(os.environ.get("LITERT_THREADS", "1"))
+        self._interpreter = Interpreter(model_path=str(self.model_path), num_threads=num_threads)
         self._interpreter.allocate_tensors()
         self._input_details = self._interpreter.get_input_details()[0]
         self._output_details = self._interpreter.get_output_details()[0]
@@ -70,7 +77,13 @@ class RiceLeafClassifier:
             )
 
         # EfficientNetV2B0 embeds include_preprocessing=True, so pixels stay in [0, 255].
-        resized = cv2.resize(img_np, IMG_SIZE, interpolation=cv2.INTER_AREA)
+        if cv2 is not None:
+            resized = cv2.resize(img_np, IMG_SIZE, interpolation=cv2.INTER_AREA)
+        else:
+            resized = np.asarray(
+                Image.fromarray(img_np).resize(IMG_SIZE, Image.Resampling.BOX),
+                dtype=np.uint8,
+            )
         tensor = np.expand_dims(resized.astype(np.float32), axis=0)
 
         image_info = {
